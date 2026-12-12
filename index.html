@@ -2,7 +2,6 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>全球國際新聞地圖</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -12,7 +11,7 @@ header{height:auto;min-height:66px;padding:12px 18px;display:flex;align-items:ce
 h1{font-size:19px;margin:0;letter-spacing:.04em}.sub{font-size:11px;color:var(--muted);letter-spacing:.12em}
 button,select{background:#1a2a40;color:#e8f0fb;border:1px solid #344963;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}button:hover{border-color:var(--accent)}
 .toolbar{padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:9px;border-bottom:1px solid var(--line);background:#0e192a}.toolbar label{font-size:13px;color:var(--muted)}
-#status{margin-left:auto;color:var(--muted);font-size:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;height:calc(100vh - 126px);min-height:520px}
+#status{margin-left:auto;color:var(--muted);font-size:12px}.source-warnings{padding:9px 16px;background:#3b2a12;border-bottom:1px solid #8a5a16;color:#ffdf9a;font-size:12px}.source-warnings strong{display:block;margin-bottom:3px}.source-warnings ul{margin:4px 0 0 18px;padding:0}.source-warnings li{margin:2px 0}.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;height:calc(100vh - 126px);min-height:520px}
 #map{height:100%;width:100%;background:#0b1727}.sidebar{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .side-head{padding:15px;border-bottom:1px solid var(--line)}.side-head h2{font-size:17px;margin:0 0 3px}.muted{color:var(--muted);font-size:12px}.news-list{overflow:auto;padding:10px 14px}.news-item{padding:12px 2px;border-bottom:1px solid var(--line)}.news-item a{color:#e7f3ff;text-decoration:none;font-weight:600}.news-item a:hover{color:var(--accent)}.meta{font-size:11px;color:var(--muted);margin-top:5px}.empty{padding:24px 8px;color:var(--muted);text-align:center}.show-all{display:block;margin:16px auto;padding:9px 18px;background:#1d4ed8;color:#fff;border:0;border-radius:8px;cursor:pointer}
 .stats{display:flex;gap:20px;margin-top:10px}.stat strong{display:block;font-size:21px}.stat span{font-size:11px;color:var(--muted)}.legend{position:absolute;z-index:500;bottom:20px;left:15px;background:#0e192add;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:11px}.swatches{display:flex;gap:5px;margin-top:6px}.swatches i{width:27px;height:9px;border-radius:2px;display:block}
@@ -25,30 +24,32 @@ button,select{background:#1a2a40;color:#e8f0fb;border:1px solid #344963;border-r
 <div class="toolbar">
 <label for="period">時間範圍</label><select id="period"><option value="24h">最近 24 小時</option><option value="48h">最近 48 小時</option><option value="7d">最近 7 天</option></select>
 <label for="limit">每家媒體最多</label><select id="limit"><option value="30">30 則</option><option value="50" selected>50 則</option><option value="75">75 則</option></select>
-<label>新聞來源（測試階段先啟用 Fox News、New York Post）</label>
-<label><input class="source" type="checkbox" checked value="foxnews.com"> Fox News</label>
-<label><input class="source" type="checkbox" checked value="nypost.com"> New York Post</label>
-<label><input class="source" type="checkbox" disabled value="wsj.com"> Wall Street Journal</label>
-<label><input class="source" type="checkbox" disabled value="newsmax.com"> Newsmax</label>
-<label><input class="source" type="checkbox" disabled value="washingtonexaminer.com"> Washington Examiner</label>
-<label><input class="source" type="checkbox" disabled value="telegraph.co.uk"> The Telegraph</label>
-<label><input class="source" type="checkbox" disabled value="dailymail.co.uk"> Daily Mail</label>
-<label><input class="source" type="checkbox" disabled value="thetimes.com"> The Times</label>
-<label><input class="source" type="checkbox" disabled value="express.co.uk"> Daily Express</label>
-<label><input class="source" type="checkbox" disabled value="gbnews.com"> GB News</label>
-<label><input class="source" type="checkbox" disabled value="apnews.com"> AP News</label>
-<label><input class="source" type="checkbox" disabled value="japan-forward.com"> 產經（JAPAN Forward）</label>
-<label><input class="source" type="checkbox" disabled value="japannews.yomiuri.co.jp"> 讀賣（The Japan News）</label>
-<label><input class="source" type="checkbox" disabled value="asia.nikkei.com"> 日本經濟新聞（Nikkei Asia）</label>
+<label>新聞來源</label>
+<label><input class="source" type="checkbox" value="foxnews.com" checked> Fox News</label>
+<label><input class="source" type="checkbox" value="nypost.com" checked> New York Post</label>
+<label><input class="source" type="checkbox" value="wsj.com" checked> Wall Street Journal</label>
+<label><input class="source" type="checkbox" value="washingtonexaminer.com" checked> Washington Examiner</label>
+<label><input class="source" type="checkbox" value="telegraph.co.uk" checked> The Telegraph</label>
+<label><input class="source" type="checkbox" value="dailymail.co.uk" checked> Daily Mail</label>
+<label><input class="source" type="checkbox" value="thetimes.com" checked> The Times</label>
+<label><input class="source" type="checkbox" value="express.co.uk" checked> Daily Express</label>
+<label><input class="source" type="checkbox" value="gbnews.com" checked> GB News</label>
+<label><input class="source" type="checkbox" value="apnews.com" checked> AP News</label>
+<label><input class="source" type="checkbox" value="japan-forward.com" checked> 產經（JAPAN Forward）</label>
+<label><input class="source" type="checkbox" value="japannews.yomiuri.co.jp" checked> 讀賣（The Japan News）</label>
+<label><input class="source" type="checkbox" value="asia.nikkei.com" checked> 日本經濟新聞（Nikkei Asia）</label>
 <button id="proxyBtn">⚙ 設定新聞服務</button><button id="refreshBtn">↻ 更新新聞</button><span id="status">正在載入地圖資料…</span>
 </div>
+<div id="sourceWarnings" class="source-warnings" hidden role="status" aria-live="polite"></div>
 <div class="layout" id="app">
 <div style="position:relative;min-height:300px"><div id="map"></div><div class="legend"><b>各國新聞數量</b><div class="swatches"><i style="background:#dbeafe"></i><i style="background:#93c5fd"></i><i style="background:#3b82f6"></i><i style="background:#1d4ed8"></i><i style="background:#172554"></i></div><div style="display:flex;justify-content:space-between;color:#9fb1c8"><span>少</span><span>多</span></div></div></div>
 <aside class="sidebar"><div class="side-head"><h2 id="countryTitle">全球新聞</h2><div class="muted" id="countryHint">點選地圖上的國家，查看繁體中文新聞標題</div><div class="stats"><div class="stat"><strong id="countryCount">—</strong><span>新聞國家</span></div><div class="stat"><strong id="articleCount">—</strong><span>新聞標題</span></div></div></div><div class="news-list" id="newsList"><div class="empty">新聞標題將翻譯為繁體中文；點選有顏色的國家查看新聞。</div></div></aside>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const SOURCES={"foxnews.com": "Fox News", "nypost.com": "New York Post", "wsj.com": "Wall Street Journal", "newsmax.com": "Newsmax", "washingtonexaminer.com": "Washington Examiner", "telegraph.co.uk": "The Telegraph", "dailymail.co.uk": "Daily Mail", "thetimes.com": "The Times", "express.co.uk": "Daily Express", "gbnews.com": "GB News", "apnews.com": "AP News", "japan-forward.com": "產經（JAPAN Forward）", "japannews.yomiuri.co.jp": "讀賣（The Japan News）", "asia.nikkei.com": "日本經濟新聞（Nikkei Asia）"};
+const AUTO_REFRESH_MINUTES = 15; // 主頁開啟期間自動讀取新聞快取的間隔，可自行調整
+const AUTO_REFRESH_INTERVAL_MS = AUTO_REFRESH_MINUTES * 60 * 1000;
+const SOURCES={"foxnews.com": "Fox News", "nypost.com": "New York Post", "wsj.com": "Wall Street Journal", "washingtonexaminer.com": "Washington Examiner", "telegraph.co.uk": "The Telegraph", "dailymail.co.uk": "Daily Mail", "thetimes.com": "The Times", "express.co.uk": "Daily Express", "gbnews.com": "GB News", "apnews.com": "AP News", "japan-forward.com": "產經（JAPAN Forward）", "japannews.yomiuri.co.jp": "讀賣（The Japan News）", "asia.nikkei.com": "日本經濟新聞（Nikkei Asia）"};
 const COUNTRY_ALIASES={
 "United States":["United States","U.S.","US","America","American","Washington","New York","California","Texas"],"United Kingdom":["United Kingdom","Britain","British","UK","London","England"],
 "Ukraine":["Ukraine","Ukrainian","Kyiv","Kiev"],"Russia":["Russia","Russian","Moscow","Kremlin"],"China":["China","Chinese","Beijing","Shanghai"],"Taiwan":["Taiwan","Taipei","Taiwanese"],
@@ -116,7 +117,16 @@ async function translateTitle(title){
 }
 async function translateArticles(items){
  const queue=[...items];
- const workers=Array.from({length:4},async()=>{while(queue.length){const article=queue.shift();article.zhTitle=await translateTitle(article.title);if(currentVisibleArticles.includes(article))renderCountry();}});
+ const workers=Array.from({length:4},async()=>{
+  while(queue.length){
+   const article=queue.shift();
+   article.zhTitle=await translateTitle(article.title);
+   // Update only the matching headline text; do not rebuild the news list.
+   const link=[...$('newsList').querySelectorAll('a[data-article-url]')]
+    .find(node=>node.dataset.articleUrl===article.url);
+   if(link)link.textContent=article.zhTitle||article.title||'（無標題）';
+  }
+ });
  await Promise.all(workers);
 }
 let currentVisibleArticles=[];
@@ -152,7 +162,7 @@ function renderList(list,hasMore=false){
  if(!list.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='目前沒有可顯示的新聞，或標題無法可靠判定事件國家。';root.append(empty);return;}
  for(const a of list){
   const el=document.createElement('article');el.className='news-item';
-  const link=document.createElement('a');link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=a.zhTitle||a.title||'（無標題）';
+  const link=document.createElement('a');link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';link.dataset.articleUrl=a.url;link.textContent=a.zhTitle||a.title||'（無標題）';
   const original=document.createElement('div');original.className='meta';original.textContent=a.title||'';
   const meta=document.createElement('div');meta.className='meta';meta.textContent=`${a.source} · ${a.seendate||'時間不詳'}`;
   el.append(link,original,meta);root.append(el);
@@ -165,41 +175,96 @@ function renderList(list,hasMore=false){
  }
 }
 function updateMap(){if(!geoLayer)return;geoLayer.setStyle(f=>styleFor(f.properties.ADMIN||f.properties.name||f.properties.NAME));}
-async function loadNews(){
+function renderSourceWarnings(data){
+ const root=$('sourceWarnings');
+ const statuses=data&&data.sourceStatus?data.sourceStatus:{};
+ const warnings=[];
+ for(const [domain,status] of Object.entries(statuses)){
+  if(!status||status.state==='ok')continue;
+  const label=SOURCES[domain]||domain;
+  const detail=status.message||'暫時無法取得新聞';
+  const suffix=status.hasData?'（保留上次成功資料）':'（目前沒有可用快取）';
+  warnings.push(label+'：'+detail+' '+suffix);
+ }
+ if(!warnings.length){root.hidden=true;root.replaceChildren();return;}
+ root.hidden=false;root.replaceChildren();
+ const heading=document.createElement('strong');heading.textContent='⚠ 部分新聞來源暫時無法更新，系統已跳過異常來源：';root.append(heading);
+ const list=document.createElement('ul');
+ warnings.forEach(message=>{const li=document.createElement('li');li.textContent=message;list.append(li);});
+ root.append(list);
+}
+
+async function loadNews(options={}){
+ const silent=!!options.silent;
  const seq=++loadSequence;
  const domains=[...document.querySelectorAll('.source:checked')].map(x=>x.value);
- if(!domains.length){$('status').textContent='請至少選擇一家新聞媒體';return;}
- $('status').textContent='正在透過 Google Apps Script 查詢新聞…';
- $('newsList').innerHTML='<div class="empty">新聞資料載入中…</div>';
+ if(!domains.length){if(!silent)$('status').textContent='請至少選擇一家新聞媒體';return;}
+ // Silent refresh never clears the current view or shows a loading placeholder.
+ if(!silent)$('status').textContent='正在讀取新聞快取…';
  const timespan=$('period').value,perSourceLimit=+$('limit').value;
  try{
-  // Google Apps Script 以 JSONP 回傳，避免瀏覽器跨來源 fetch/CORS 問題。
   if(!NEWS_PROXY_URL)throw new Error('尚未設定 Google Apps Script 網址。請按「設定新聞服務」，貼上部署後的 Web App 網址。');
   const params=new URLSearchParams({domains:domains.join(','),timespan,maxrecords:'250'});
   const api=NEWS_PROXY_URL.replace(/\/$/,'')+'?'+params;
-  let data=await loadNewsJsonp(api,45000);
-  if(data && data.error)throw new Error('新聞服務錯誤：'+data.error);
-  if(!data || !Array.isArray(data.articles))throw new Error('Google Apps Script 沒有回傳 articles 欄位，請確認部署版本。');
+  const data=await loadNewsJsonp(api,45000);
+  if(!data||!Array.isArray(data.articles))throw new Error('Google Apps Script 沒有回傳 articles 欄位，請確認部署版本。');
   if(seq!==loadSequence)return;
 
+  renderSourceWarnings(data);
   const allowed=new Set(domains),counts={};
+  const oldByUrl=new Map(articles.map(a=>[a.url,a]));
   const raw=data.articles.filter(a=>a.title&&a.url&&allowed.has(String(a.domain||'').toLowerCase()));
-  // Keep each selected publisher to the configured cap.
-  articles=raw.sort((a,b)=>String(b.seendate||'').localeCompare(String(a.seendate||'')))
+  const nextArticles=raw.sort((a,b)=>String(b.seendate||'').localeCompare(String(a.seendate||'')))
    .filter(a=>{const d=String(a.domain||'').toLowerCase();counts[d]=(counts[d]||0)+1;return counts[d]<=perSourceLimit;})
-   .map(a=>({...a,source:SOURCES[String(a.domain||'').toLowerCase()]||a.domain,country:identifyCountry(a.title)}));
+   .map(a=>{
+    const previous=oldByUrl.get(a.url);
+    return {...a,zhTitle:previous&&previous.title===a.title&&previous.zhTitle?previous.zhTitle:'',source:SOURCES[String(a.domain||'').toLowerCase()]||a.domain,country:identifyCountry(a.title)};
+   });
 
-  byCountry={};for(const article of articles)if(article.country)(byCountry[article.country]??=[]).push(article);
-  $('countryCount').textContent=Object.keys(byCountry).length;
-  $('articleCount').textContent=articles.length;
-  selectedCountry=null;showAllCountry=false;updateMap();renderCountry();
-  $('status').textContent=`取得 ${articles.length} 則英文標題；查詢 ${domains.length} 家媒體，${data.articles.length} 筆原始結果`;
-  translateArticles(Object.values(byCountry).flatMap(list=>list.slice(0,10)));
+  // Keep the previous display if the API temporarily returns no articles.
+  if(nextArticles.length){
+   const signature=list=>JSON.stringify(list.map(a=>[a.url,a.title,a.seendate,a.domain]));
+   const changed=signature(nextArticles)!==signature(articles);
+   if(changed){
+    articles=nextArticles;
+    byCountry={};for(const article of articles)if(article.country)(byCountry[article.country]??=[]).push(article);
+    $('countryCount').textContent=Object.keys(byCountry).length;
+    $('articleCount').textContent=articles.length;
+    // Keep the user's selected country and expanded list across background refreshes.
+    if(selectedCountry&&!byCountry[selectedCountry]){selectedCountry=null;showAllCountry=false;}
+    updateMap();renderCountry();
+    const toTranslate=selectedCountry
+     ? (byCountry[selectedCountry]||[]).slice(0,showAllCountry?undefined:10)
+     : Object.values(byCountry).flatMap(list=>list.slice(0,10));
+    translateArticles(toTranslate.filter(a=>!a.zhTitle));
+   } else {
+    // The feed is unchanged: leave map, list, scroll position and selection untouched.
+    articles=nextArticles;
+   }
+  } else if(!articles.length){
+   $('countryCount').textContent='0';$('articleCount').textContent='0';
+   $('newsList').innerHTML='<div class="empty">目前尚無可用新聞快取。系統正在逐家初始化 RSS 來源，請稍後重新整理。</div>';
+  }
+
+  const warningCount=Object.values(data.sourceStatus||{}).filter(s=>s&&s.state!=='ok').length;
+  const stamp=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+  $('status').textContent=`取得 ${nextArticles.length} 則新聞；查詢 ${domains.length} 家媒體`+
+   (warningCount?`；${warningCount} 家來源有警告`:'；來源狀態正常')+`；最後檢查 ${stamp}`;
  }catch(err){
   if(seq!==loadSequence)return;
   console.error(err);
-  $('status').textContent='新聞載入失敗：'+(err.message||'請稍後重試');
-  $('newsList').innerHTML='<div class="empty">新聞資料服務暫時無法使用。請稍後再按「更新新聞」。若持續失敗，請將上方狀態列的錯誤訊息回報。</div>';
+  $('status').textContent=(silent?'自動更新未成功，保留目前畫面：':'新聞服務暫時無法讀取：')+(err.message||'請稍後重試');
+  const root=$('sourceWarnings');
+  if(silent){
+   // Preserve any per-source warnings already on screen; append a single API warning.
+   root.hidden=false;
+   let note=root.querySelector('[data-refresh-error]');
+   if(!note){note=document.createElement('div');note.dataset.refreshError='1';root.append(note);}
+   note.textContent='⚠ 本次自動檢查新聞服務失敗，畫面保留上次資料。'+(err.message||'');
+  }else{
+   root.hidden=false;root.textContent='⚠ 新聞服務連線失敗。本次未清除畫面上既有新聞；請稍後再按「更新新聞」。'+(err.message||'');
+  }
+  if(!articles.length)$('newsList').innerHTML='<div class="empty">新聞資料服務暫時無法使用。請稍後重試。</div>';
  }
 }
 async function initMap(){
@@ -243,6 +308,8 @@ async function initMap(){
  }
 }
 $('refreshBtn').addEventListener('click',loadNews);
+// Background refresh: update data every configured interval without blanking or rebuilding an unchanged view.
+setInterval(()=>{if(NEWS_PROXY_URL&&!document.hidden)loadNews({silent:true});},AUTO_REFRESH_INTERVAL_MS);
 $('fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();$('fullscreenBtn').textContent='⤢ 離開全螢幕'}else{await document.exitFullscreen()}}catch(e){$('status').textContent='此瀏覽器不允許全螢幕，請使用瀏覽器選單'}});
 document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').textContent=document.fullscreenElement?'⤢ 離開全螢幕':'⛶ 全螢幕';setTimeout(()=>map.invalidateSize(),150)});
 window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),250));
