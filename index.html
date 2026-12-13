@@ -69,6 +69,8 @@ if(!window.L){
 const map=L.map('map',{worldCopyJump:true,minZoom:2,zoomControl:true}).setView([20,5],2);
 // 使用頁面背景作為海洋底色；以 GeoJSON 國界呈現國家輪廓，不載入底圖磚。
 let geoLayer=null,articles=[],byCountry={},selectedCountry=null,showAllCountry=false,loadSequence=0;
+// Track refresh attempts so background-tab throttling does not permanently skip updates.
+let refreshInProgress=false,lastRefreshAttemptAt=0;
 const $=id=>document.getElementById(id);
 async function fetchWithTimeout(url,ms=18000){
  const controller=new AbortController();
@@ -238,9 +240,13 @@ function renderSourceWarnings(data){
 
 async function loadNews(options={}){
  const silent=!!options.silent;
- const seq=++loadSequence;
+ // Avoid overlapping manual, scheduled, and visibility-restored requests.
+ if(refreshInProgress)return;
  const domains=[...document.querySelectorAll('.source:checked')].map(x=>x.value);
  if(!domains.length){if(!silent)$('status').textContent='請至少選擇一家新聞媒體';return;}
+ refreshInProgress=true;
+ lastRefreshAttemptAt=Date.now();
+ const seq=++loadSequence;
  // Silent refresh never clears the current view or shows a loading placeholder.
  if(!silent)$('status').textContent='正在讀取新聞快取…';
  const timespan=$('period').value,perSourceLimit=+$('limit').value;
@@ -307,6 +313,8 @@ async function loadNews(options={}){
    root.hidden=false;root.textContent='⚠ 新聞服務連線失敗。本次未清除畫面上既有新聞；請稍後再按「更新新聞」。'+(err.message||'');
   }
   if(!articles.length)$('newsList').innerHTML='<div class="empty">新聞資料服務暫時無法使用。請稍後重試。</div>';
+ }finally{
+  refreshInProgress=false;
  }
 }
 async function initMap(){
@@ -350,8 +358,17 @@ async function initMap(){
  }
 }
 $('refreshBtn').addEventListener('click',loadNews);
-// Background refresh: update data every configured interval without blanking or rebuilding an unchanged view.
-setInterval(()=>{if(NEWS_PROXY_URL&&!document.hidden)loadNews({silent:true});},AUTO_REFRESH_INTERVAL_MS);
+// Background refresh: keep the same interval, but do not skip updates merely because
+// Firefox has moved this page into a background tab. Browsers may throttle timers;
+// visibilitychange therefore performs a catch-up check when the page becomes visible.
+function refreshIfDue(){
+ if(!NEWS_PROXY_URL||refreshInProgress||!lastRefreshAttemptAt)return;
+ if(Date.now()-lastRefreshAttemptAt>=AUTO_REFRESH_INTERVAL_MS)loadNews({silent:true});
+}
+setInterval(refreshIfDue,60*1000);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)refreshIfDue();
+});
 $('fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();$('fullscreenBtn').textContent='⤢ 離開全螢幕'}else{await document.exitFullscreen()}}catch(e){$('status').textContent='此瀏覽器不允許全螢幕，請使用瀏覽器選單'}});
 document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').textContent=document.fullscreenElement?'⤢ 離開全螢幕':'⛶ 全螢幕';setTimeout(()=>map.invalidateSize(),150)});
 window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),250));
