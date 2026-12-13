@@ -324,7 +324,7 @@ async function initMap(){
     const name=f.properties.ADMIN||f.properties.name||f.properties.NAME;
     if(name){
      layer.on('click',()=>showCountry(name,layer));
-     layer.bindTooltip((COUNTRY_ZH[canonicalCountry(name)]||canonicalCountry(name))+'｜點選查看新聞');
+     layer.bindTooltip((COUNTRY_ZH[canonicalCountry(name)]||canonicalCountry(name))+' '+canonicalCountry(name));
      layer.on('mouseover',()=>layer.setStyle({weight:1.8,color:'#fbbf24'}));
      layer.on('mouseout',()=>geoLayer&&geoLayer.resetStyle(layer));
     }
