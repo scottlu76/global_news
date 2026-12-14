@@ -300,7 +300,8 @@ async function loadNews(options={}){
   const allowed=new Set(domains),counts={};
   const oldByUrl=new Map(articles.map(a=>[a.url,a]));
   const raw=data.articles.filter(a=>a.title&&a.url&&allowed.has(String(a.domain||'').toLowerCase()));
-  const nextArticles=raw.sort((a,b)=>String(b.seendate||'').localeCompare(String(a.seendate||'')))
+  // 先依實際時間戳排序，再套用每家媒體的筆數上限。
+  const nextArticles=sortArticlesNewestFirst(raw)
    .filter(a=>{const d=String(a.domain||'').toLowerCase();counts[d]=(counts[d]||0)+1;return counts[d]<=perSourceLimit;})
    .map(a=>{
     const previous=oldByUrl.get(a.url);
@@ -312,8 +313,15 @@ async function loadNews(options={}){
    const signature=list=>JSON.stringify(list.map(a=>[a.url,a.title,a.seendate,a.domain]));
    const changed=signature(nextArticles)!==signature(articles);
    if(changed){
-    articles=nextArticles;
-    byCountry={};for(const article of articles)if(article.country)(byCountry[article.country]??=[]).push(article);
+    articles=sortArticlesNewestFirst(nextArticles);
+    byCountry={};
+    for(const article of articles){
+     if(article.country)(byCountry[article.country]??=[]).push(article);
+    }
+    // 各國新聞清單也明確依更新時間由新至舊排序。
+    Object.keys(byCountry).forEach(country=>{
+     byCountry[country]=sortArticlesNewestFirst(byCountry[country]);
+    });
     $('countryCount').textContent=Object.keys(byCountry).length;
     $('articleCount').textContent=articles.length;
     // Keep the user's selected country and expanded list across background refreshes.
