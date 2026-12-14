@@ -25,8 +25,6 @@ button,select{background:#1a2a40;color:#e8f0fb;border:1px solid #344963;border-r
 <header><div><h1>GLOBAL NEWS MAP</h1><div class="sub">WORLDWIDE INTERNATIONAL NEWS MONITOR</div></div><button id="fullscreenBtn" type="button">⛶ 全螢幕</button></header>
 <div class="toolbar">
 <label for="period">時間範圍</label><select id="period"><option value="24h">最近 24 小時</option><option value="48h">最近 48 小時</option><option value="7d">最近 7 天</option></select>
-<label for="limit">每家媒體最多</label><select id="limit"><option value="30">30 則</option><option value="50" selected>50 則</option><option value="75">75 則</option></select>
-<span class="muted">固定監測 13 家國際新聞來源</span>
 <button id="refreshBtn">↻ 更新新聞</button><span id="status">正在載入地圖資料…</span>
 </div>
 <div id="sourceWarnings" class="source-warnings" hidden role="status" aria-live="polite"></div>
@@ -271,7 +269,7 @@ async function loadNews(options={}){
  const seq=++loadSequence;
  // Silent refresh never clears the current view or shows a loading placeholder.
  if(!silent)$('status').textContent='正在讀取新聞快取…';
- const timespan=$('period').value,perSourceLimit=+$('limit').value;
+ const timespan=$('period').value,perSourceLimit=70;
  try{
   const params=new URLSearchParams({timespan});
   const api=NEWS_PROXY_URL+'?'+params;
@@ -325,7 +323,7 @@ async function loadNews(options={}){
 
   const warningCount=Object.values(data.sourceStatus||{}).filter(s=>s&&s.state!=='ok').length;
   const stamp=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
-  $('status').textContent=`取得 ${nextArticles.length} 則新聞；查詢 ${domains.length} 家媒體`+
+  $('status').textContent=`取得 ${nextArticles.length} 則新聞`+
    (warningCount?`；${warningCount} 家來源有警告`:'；來源狀態正常')+`；最後檢查 ${stamp}`;
  }catch(err){
   if(seq!==loadSequence)return;
@@ -398,9 +396,8 @@ async function initMap(){
  }
 }
 $('refreshBtn').addEventListener('click',loadNews);
-// 選項變更後立即重新載入；若目前已有請求，loadNews 會在完成後補跑一次。
+// 時間範圍變更後立即重新載入；新聞筆數上限固定由程式內部控制。
 $('period').addEventListener('change',()=>loadNews());
-$('limit').addEventListener('change',()=>loadNews());
 // Background refresh: keep the same interval, but do not skip updates merely because
 // Firefox has moved this page into a background tab. Browsers may throttle timers;
 // visibilitychange therefore performs a catch-up check when the page becomes visible.
