@@ -151,7 +151,7 @@ async function translateArticles(items){
     const link=el.querySelector('a[data-article-url]');
     if(link)link.textContent=article.zhTitle||article.title||'（無標題）';
     const meta=el.querySelector('[data-article-meta]');
-    if(meta)meta.textContent=`${article.source} · ${article.seendate||'時間不詳'}`+(article.translationFailed?' · 翻譯暫時失敗，顯示原文':'');
+    if(meta)meta.textContent=`${article.source} · ${article.seendate||'發布時間未提供'}`+(article.translationFailed?' · 翻譯暫時失敗，顯示原文':'');
    }
   }
  });
@@ -225,7 +225,7 @@ function renderList(list,hasMore=false){
   const el=document.createElement('article');el.className='news-item';
   const link=document.createElement('a');link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';link.dataset.articleUrl=a.url;link.textContent=a.zhTitle||a.title||'（無標題）';
   const original=document.createElement('div');original.className='meta';original.textContent=a.title||'';
-  const meta=document.createElement('div');meta.className='meta';meta.dataset.articleMeta='1';meta.textContent=`${a.source} · ${a.seendate||'時間不詳'}`+(a.translationFailed?' · 翻譯暫時失敗，顯示原文':'');
+  const meta=document.createElement('div');meta.className='meta';meta.dataset.articleMeta='1';meta.textContent=`${a.source} · ${a.seendate||'發布時間未提供'}`+(a.translationFailed?' · 翻譯暫時失敗，顯示原文':'');
   el.append(link,original,meta);root.append(el);
  }
  if(hasMore){
