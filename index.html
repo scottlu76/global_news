@@ -69,8 +69,9 @@ if(!window.L){
 const map=L.map('map',{worldCopyJump:true,minZoom:2,zoomControl:true}).setView([20,5],2);
 // 使用頁面背景作為海洋底色；以 GeoJSON 國界呈現國家輪廓，不載入底圖磚。
 let geoLayer=null,articles=[],byCountry={},selectedCountry=null,showAllCountry=false,loadSequence=0;
-// Track refresh attempts so background-tab throttling does not permanently skip updates.
-let refreshInProgress=false,lastRefreshAttemptAt=0;
+// Track refresh attempts and queue a catch-up if a due refresh is blocked
+// by an already-running request while the page is restored from background.
+let refreshInProgress=false,lastRefreshAttemptAt=0,refreshPending=false;
 const $=id=>document.getElementById(id);
 async function fetchWithTimeout(url,ms=18000){
  const controller=new AbortController();
@@ -315,6 +316,13 @@ async function loadNews(options={}){
   if(!articles.length)$('newsList').innerHTML='<div class="empty">新聞資料服務暫時無法使用。請稍後重試。</div>';
  }finally{
   refreshInProgress=false;
+
+  // A visibility/focus event may have found an older request still running.
+  // Run exactly one queued catch-up after that request finishes.
+  if(refreshPending&&!document.hidden&&NEWS_PROXY_URL){
+   refreshPending=false;
+   loadNews({silent:true});
+  }
  }
 }
 async function initMap(){
@@ -362,13 +370,29 @@ $('refreshBtn').addEventListener('click',loadNews);
 // Firefox has moved this page into a background tab. Browsers may throttle timers;
 // visibilitychange therefore performs a catch-up check when the page becomes visible.
 function refreshIfDue(){
- if(!NEWS_PROXY_URL||refreshInProgress||!lastRefreshAttemptAt)return;
- if(Date.now()-lastRefreshAttemptAt>=AUTO_REFRESH_INTERVAL_MS)loadNews({silent:true});
+ if(!NEWS_PROXY_URL||!lastRefreshAttemptAt)return;
+
+ const isDue=Date.now()-lastRefreshAttemptAt>=AUTO_REFRESH_INTERVAL_MS;
+ if(!isDue&&!refreshPending)return;
+
+ // Do not discard a due refresh. Queue one catch-up for when the current
+ // request finishes, instead of silently returning and losing this check.
+ if(refreshInProgress){
+  refreshPending=true;
+  return;
+ }
+
+ refreshPending=false;
+ loadNews({silent:true});
 }
+
 setInterval(refreshIfDue,60*1000);
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)refreshIfDue();
 });
+window.addEventListener('focus',refreshIfDue);
+window.addEventListener('pageshow',refreshIfDue);
+window.addEventListener('online',refreshIfDue);
 $('fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();$('fullscreenBtn').textContent='⤢ 離開全螢幕'}else{await document.exitFullscreen()}}catch(e){$('status').textContent='此瀏覽器不允許全螢幕，請使用瀏覽器選單'}});
 document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').textContent=document.fullscreenElement?'⤢ 離開全螢幕':'⛶ 全螢幕';setTimeout(()=>map.invalidateSize(),150)});
 window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),250));
