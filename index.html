@@ -75,7 +75,7 @@ new GlobalNewsControl().addTo(map);
 let geoLayer=null,articles=[],byCountry={},selectedCountry=null,showAllCountry=false,loadSequence=0;
 // Track refresh attempts and queue a catch-up if a due refresh is blocked
 // by an already-running request while the page is restored from background.
-let refreshInProgress=false,lastRefreshAttemptAt=0,refreshPending=false;
+let refreshInProgress=false,lastRefreshAttemptAt=0,refreshPending=false,reloadAfterCurrent=false;
 const $=id=>document.getElementById(id);
 async function fetchWithTimeout(url,ms=18000){
  const controller=new AbortController();
@@ -258,7 +258,12 @@ function renderSourceWarnings(data){
 async function loadNews(options={}){
  const silent=!!options.silent;
  // Avoid overlapping manual, scheduled, and visibility-restored requests.
- if(refreshInProgress)return;
+ if(refreshInProgress){
+  // 若使用者在載入期間更改時間範圍或筆數，完成目前請求後再補一次，
+  // 確保下一次請求使用最新的選單值。
+  reloadAfterCurrent=true;
+  return;
+ }
  // 新聞來源固定為程式內定義的 13 家媒體，不讀取訪客輸入。
  const domains=FIXED_SOURCE_DOMAINS;
  refreshInProgress=true;
@@ -342,7 +347,11 @@ async function loadNews(options={}){
 
   // A visibility/focus event may have found an older request still running.
   // Run exactly one queued catch-up after that request finishes.
-  if(refreshPending&&!document.hidden&&NEWS_PROXY_URL){
+  if(reloadAfterCurrent){
+   reloadAfterCurrent=false;
+   refreshPending=false;
+   loadNews({silent:true});
+  }else if(refreshPending&&!document.hidden&&NEWS_PROXY_URL){
    refreshPending=false;
    loadNews({silent:true});
   }
@@ -389,6 +398,9 @@ async function initMap(){
  }
 }
 $('refreshBtn').addEventListener('click',loadNews);
+// 選項變更後立即重新載入；若目前已有請求，loadNews 會在完成後補跑一次。
+$('period').addEventListener('change',()=>loadNews());
+$('limit').addEventListener('change',()=>loadNews());
 // Background refresh: keep the same interval, but do not skip updates merely because
 // Firefox has moved this page into a background tab. Browsers may throttle timers;
 // visibilitychange therefore performs a catch-up check when the page becomes visible.
