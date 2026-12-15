@@ -240,18 +240,18 @@ function openTickerWindow(){
   return;
  }
  tickerWindow=popup;
- const popupHtml=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Global News</title><style>
+ const popupHtml=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1220;color:#e7f3ff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
 .window{height:100%;border:1px solid #26364d;background:#0b1220;display:flex;flex-direction:column}
-.caption{height:30px;flex:0 0 30px;padding:5px 12px;background:#0b1220;border-bottom:1px solid #26364d;color:#91a4bd;font-size:12px;font-weight:700;letter-spacing:.06em;cursor:move;user-select:none;-webkit-user-select:none}
+.drag-strip{height:10px;flex:0 0 10px;background:#0b1220;cursor:move;user-select:none;-webkit-user-select:none}
 .viewport{height:100%;min-height:0;display:flex;align-items:center;overflow:hidden;padding:0 14px}
 .headline{display:inline-block;white-space:nowrap;color:#e7f3ff;text-decoration:none;font-size:20px;font-weight:600;line-height:1.4;will-change:transform;animation:tickerScroll 30s linear forwards}
 .headline:hover{color:#38bdf8}
 @keyframes tickerScroll{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
-</style></head><body><div class="window"><div class="caption">Global News</div><div class="viewport"><a id="tickerHeadline" class="headline" href="#" target="_blank" rel="noopener noreferrer">正在載入新聞標題…</a></div></div></body></html>`;
+</style></head><body><div class="window"><div class="drag-strip" aria-label="拖曳此處移動視窗"></div><div class="viewport"><a id="tickerHeadline" class="headline" href="#" target="_blank" rel="noopener noreferrer">正在載入新聞標題…</a></div></div></body></html>`;
  popup.document.open();popup.document.write(popupHtml);popup.document.close();
  // Allow the compact ticker window to be repositioned by dragging its title strip.
- const popupCaption=popup.document.querySelector('.caption');
+ const popupCaption=popup.document.querySelector('.drag-strip');
  let dragState=null;
  popupCaption.addEventListener('pointerdown',event=>{
   if(event.button!==0)return;
