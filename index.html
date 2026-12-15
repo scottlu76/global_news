@@ -219,28 +219,174 @@ async function translateArticles(items){
  await Promise.all(workers);
 }
 let currentVisibleArticles=[];
-// 日文國名／地名補充：先辨識標題中明確出現的國家，再考慮人物線索。
+// 日文國名補充：涵蓋常見國名、正式名稱及新聞常用簡稱。
+// 不把「米大統領」等人物／職稱當成國名，避免背景人物搶走真正事件國家。
 const JAPANESE_COUNTRY_ALIASES={
- 'United States':['アメリカ','米国','米大統領','米政府'],
- 'Turkey':['トルコ','土耳其'],
- 'China':['中国','中華人民共和国'],
- 'Russia':['ロシア'],
- 'Japan':['日本','東京','大阪'],
- 'South Korea':['韓国','大韓民国'],
- 'North Korea':['北朝鮮','朝鮮民主主義人民共和国'],
- 'Ukraine':['ウクライナ'],
- 'Israel':['イスラエル'],
- 'Iran':['イラン'],
- 'Taiwan':['台湾']
+ 'United States':['アメリカ','米国','米国政府','米国務省','米軍','米ホワイトハウス','米議会','米連邦政府','米国人','米国産'],
+ 'United Kingdom':['英国','イギリス','英','英政府','英議会','英王室'],
+ 'China':['中国','中華人民共和国','中国政府','中国軍','中国共産党'],
+ 'Taiwan':['台湾','中華民国','台湾政府','台湾総統府'],
+ 'Japan':['日本','日本政府','日本国内','日本企業'],
+ 'South Korea':['韓国','大韓民国','韓国政府','韓国軍','韓国大統領'],
+ 'North Korea':['北朝鮮','朝鮮民主主義人民共和国','北朝鮮政府','北朝鮮軍'],
+ 'Russia':['ロシア','ロシア連邦','ロシア政府','ロシア軍','モスクワ'],
+ 'Ukraine':['ウクライナ','ウクライナ政府','ウクライナ軍','キーウ','キエフ'],
+ 'Turkey':['トルコ','トルコ共和国','トルコ政府','トルコ軍'],
+ 'France':['フランス','フランス共和国','仏国','仏政府','仏大統領','パリ'],
+ 'Germany':['ドイツ','独国','独政府','ドイツ連邦共和国','ベルリン'],
+ 'Italy':['イタリア','イタリア共和国','伊政府','ローマ'],
+ 'Spain':['スペイン','スペイン王国','マドリード'],
+ 'Portugal':['ポルトガル','ポルトガル共和国','リスボン'],
+ 'Netherlands':['オランダ','ネーデルラント','蘭国','アムステルダム'],
+ 'Belgium':['ベルギー','ベルギー王国','ブリュッセル'],
+ 'Switzerland':['スイス','スイス連邦','ジュネーブ'],
+ 'Austria':['オーストリア','オーストリア共和国','ウィーン'],
+ 'Poland':['ポーランド','ポーランド共和国','ワルシャワ'],
+ 'Czechia':['チェコ','チェコ共和国','プラハ'],
+ 'Slovakia':['スロバキア','スロバキア共和国'],
+ 'Hungary':['ハンガリー','ハンガリー共和国','ブダペスト'],
+ 'Romania':['ルーマニア','ルーマニア共和国','ブカレスト'],
+ 'Bulgaria':['ブルガリア','ブルガリア共和国'],
+ 'Greece':['ギリシャ','ギリシャ共和国','アテネ'],
+ 'Sweden':['スウェーデン','スウェーデン王国','ストックホルム'],
+ 'Norway':['ノルウェー','ノルウェー王国','オスロ'],
+ 'Denmark':['デンマーク','デンマーク王国','コペンハーゲン'],
+ 'Finland':['フィンランド','フィンランド共和国','ヘルシンキ'],
+ 'Iceland':['アイスランド','アイスランド共和国'],
+ 'Ireland':['アイルランド','アイルランド共和国','ダブリン'],
+ 'Estonia':['エストニア','エストニア共和国'],
+ 'Latvia':['ラトビア','ラトビア共和国'],
+ 'Lithuania':['リトアニア','リトアニア共和国'],
+ 'Belarus':['ベラルーシ','ベラルーシ共和国'],
+ 'Moldova':['モルドバ','モルドバ共和国'],
+ 'Serbia':['セルビア','セルビア共和国'],
+ 'Croatia':['クロアチア','クロアチア共和国'],
+ 'Bosnia and Herzegovina':['ボスニア','ボスニア・ヘルツェゴビナ'],
+ 'Albania':['アルバニア','アルバニア共和国'],
+ 'Kosovo':['コソボ'],
+ 'India':['インド','インド共和国','インド政府','ニューデリー'],
+ 'Pakistan':['パキスタン','パキスタン・イスラム共和国','イスラマバード'],
+ 'Bangladesh':['バングラデシュ','バングラデシュ人民共和国','ダッカ'],
+ 'Sri Lanka':['スリランカ','スリランカ民主社会主義共和国'],
+ 'Nepal':['ネパール','ネパール連邦民主共和国','カトマンズ'],
+ 'Afghanistan':['アフガニスタン','アフガニスタン・イスラム首長国','カブール'],
+ 'Iran':['イラン','イラン・イスラム共和国','イラン政府','テヘラン'],
+ 'Iraq':['イラク','イラク共和国','バグダッド'],
+ 'Israel':['イスラエル','イスラエル国','イスラエル政府','エルサレム'],
+ 'Palestine':['パレスチナ','パレスチナ自治政府','ガザ','ヨルダン川西岸'],
+ 'Saudi Arabia':['サウジアラビア','サウジ','サウジ政府','リヤド'],
+ 'United Arab Emirates':['アラブ首長国連邦','UAE','ドバイ','アブダビ'],
+ 'Qatar':['カタール','カタール国','ドーハ'],
+ 'Kuwait':['クウェート','クウェート国'],
+ 'Jordan':['ヨルダン','ヨルダン・ハシミテ王国','アンマン'],
+ 'Lebanon':['レバノン','レバノン共和国','ベイルート'],
+ 'Syria':['シリア','シリア・アラブ共和国','ダマスカス'],
+ 'Yemen':['イエメン','イエメン共和国'],
+ 'Egypt':['エジプト','エジプト・アラブ共和国','カイロ'],
+ 'Libya':['リビア','リビア国'],
+ 'Tunisia':['チュニジア','チュニジア共和国'],
+ 'Algeria':['アルジェリア','アルジェリア民主人民共和国'],
+ 'Morocco':['モロッコ','モロッコ王国','ラバト'],
+ 'Ethiopia':['エチオピア','エチオピア連邦民主共和国'],
+ 'Sudan':['スーダン','スーダン共和国'],
+ 'South Sudan':['南スーダン','南スーダン共和国'],
+ 'Nigeria':['ナイジェリア','ナイジェリア連邦共和国'],
+ 'Kenya':['ケニア','ケニア共和国','ナイロビ'],
+ 'South Africa':['南アフリカ','南アフリカ共和国'],
+ 'Somalia':['ソマリア','ソマリア連邦共和国'],
+ 'Democratic Republic of the Congo':['コンゴ民主共和国','コンゴ民'],
+ 'Ghana':['ガーナ','ガーナ共和国'],
+ 'Senegal':['セネガル','セネガル共和国'],
+ 'Australia':['オーストラリア','豪州','豪政府','キャンベラ','シドニー'],
+ 'New Zealand':['ニュージーランド','NZ','ウェリントン'],
+ 'Canada':['カナダ','カナダ政府','オタワ'],
+ 'Mexico':['メキシコ','メキシコ合衆国','メキシコ政府'],
+ 'Brazil':['ブラジル','ブラジル連邦共和国','ブラジル政府'],
+ 'Argentina':['アルゼンチン','アルゼンチン共和国','ブエノスアイレス'],
+ 'Chile':['チリ','チリ共和国'],
+ 'Colombia':['コロンビア','コロンビア共和国'],
+ 'Venezuela':['ベネズエラ','ベネズエラ・ボリバル共和国'],
+ 'Cuba':['キューバ','キューバ共和国'],
+ 'Indonesia':['インドネシア','インドネシア共和国','ジャカルタ'],
+ 'Malaysia':['マレーシア','マレーシア国','クアラルンプール'],
+ 'Singapore':['シンガポール','シンガポール共和国'],
+ 'Thailand':['タイ','タイ王国','バンコク'],
+ 'Vietnam':['ベトナム','ベトナム社会主義共和国','ハノイ'],
+ 'Philippines':['フィリピン','フィリピン共和国','マニラ'],
+ 'Myanmar':['ミャンマー','ミャンマー連邦共和国','ヤンゴン'],
+ 'Cambodia':['カンボジア','カンボジア王国'],
+ 'Laos':['ラオス','ラオス人民民主共和国'],
+ 'Mongolia':['モンゴル','モンゴル国','ウランバートル'],
+ 'Kazakhstan':['カザフスタン','カザフスタン共和国'],
+ 'Uzbekistan':['ウズベキスタン','ウズベキスタン共和国'],
+ 'Azerbaijan':['アゼルバイジャン','アゼルバイジャン共和国'],
+ 'Armenia':['アルメニア','アルメニア共和国'],
+ 'Georgia':['ジョージア','グルジア'],
+ 'North Korea':['朝鮮','北朝鮮']
 };
-// 人物線索只在標題沒有明確國家／地名時使用，避免「川普與土耳其」被錯分為美國。
+// 人物名稱只作為沒有任何明確國名時的弱提示；不會覆蓋標題中的國家名稱。
 const PERSON_COUNTRY_HINTS={'United States':['トランプ','ドナルド・トランプ']};
-function findCountryMentions(title,aliasMap){
+// 首都及び主要都市：僅在沒有明確國名時作為國家判斷依據。
+// 同一城市可能有歧義，因此只收錄較具代表性的城市；避免將州名、地區名直接當成國家。
+const CITY_COUNTRY_ALIASES={
+ 'United States':['ワシントン','ワシントンD.C.','ニューヨーク','ロサンゼルス','シカゴ','サンフランシスコ','ボストン','マイアミ','ヒューストン','ダラス','シアトル','ラスベガス','アトランタ','デトロイト','フィラデルフィア','サンディエゴ','ニューオーリンズ','Washington','New York','Los Angeles','Chicago','San Francisco','Boston','Miami','Houston','Dallas','Seattle','Las Vegas','Atlanta','Detroit','Philadelphia','San Diego'],
+ 'United Kingdom':['ロンドン','マンチェスター','バーミンガム','リバプール','エディンバラ','グラスゴー','ブリストル','London','Manchester','Birmingham','Liverpool','Edinburgh','Glasgow'],
+ 'France':['パリ','マルセイユ','リヨン','ニース','ボルドー','ストラスブール','Paris','Marseille','Lyon','Nice','Bordeaux'],
+ 'Germany':['ベルリン','ミュンヘン','ハンブルク','フランクフルト','ケルン','デュッセルドルフ','シュトゥットガルト','Berlin','Munich','Hamburg','Frankfurt','Cologne'],
+ 'Italy':['ローマ','ミラノ','ナポリ','トリノ','フィレンツェ','ベネチア','Rome','Milan','Naples','Turin','Venice'],
+ 'Spain':['マドリード','バルセロナ','バレンシア','セビリア','Madrid','Barcelona','Valencia','Seville'],
+ 'Portugal':['リスボン','ポルト','Lisbon','Porto'],
+ 'Netherlands':['アムステルダム','ロッテルダム','ハーグ','Amsterdam','Rotterdam','The Hague'],
+ 'Belgium':['ブリュッセル','アントワープ','Brussels','Antwerp'],
+ 'Switzerland':['ジュネーブ','チューリヒ','ベルン','Geneva','Zurich','Bern'],
+ 'Austria':['ウィーン','ザルツブルク','Vienna','Salzburg'],
+ 'Poland':['ワルシャワ','クラクフ','Warsaw','Krakow'],
+ 'Czechia':['プラハ','Prague'], 'Greece':['アテネ','テッサロニキ','Athens','Thessaloniki'],
+ 'Sweden':['ストックホルム','ヨーテボリ','Stockholm','Gothenburg'],
+ 'Norway':['オスロ','ベルゲン','Oslo','Bergen'], 'Denmark':['コペンハーゲン','Copenhagen'],
+ 'Finland':['ヘルシンキ','Helsinki'], 'Ireland':['ダブリン','コーク','Dublin','Cork'],
+ 'Ukraine':['キーウ','キエフ','ハルキウ','オデーサ','リビウ','Kyiv','Kharkiv','Odesa','Lviv'],
+ 'Russia':['モスクワ','サンクトペテルブルク','カザン','ウラジオストク','Moscow','Saint Petersburg','Vladivostok'],
+ 'Turkey':['アンカラ','イスタンブール','イズミル','アンタルヤ','Ankara','Istanbul','Izmir','Antalya'],
+ 'China':['北京','上海','広州','深圳','成都','重慶','天津','武漢','南京','杭州','香港','マカオ','Beijing','Shanghai','Guangzhou','Shenzhen','Chengdu','Chongqing','Tianjin','Wuhan','Nanjing','Hangzhou','Hong Kong'],
+ 'Taiwan':['台北','高雄','台中','台南','新北','桃園','Taipei','Kaohsiung','Taichung','Tainan'],
+ 'Japan':['東京','大阪','京都','横浜','名古屋','神戸','札幌','福岡','沖縄','Tokyo','Osaka','Kyoto','Yokohama','Nagoya','Kobe','Sapporo','Fukuoka'],
+ 'South Korea':['ソウル','釜山','仁川','大邱','光州','Seoul','Busan','Incheon','Daegu'],
+ 'North Korea':['平壌','Pyongyang'],
+ 'India':['ニューデリー','ムンバイ','デリー','ベンガルール','チェンナイ','コルカタ','ハイデラバード','New Delhi','Mumbai','Delhi','Bengaluru','Chennai','Kolkata'],
+ 'Pakistan':['イスラマバード','カラチ','ラホール','Islamabad','Karachi','Lahore'],
+ 'Bangladesh':['ダッカ','Dhaka'], 'Sri Lanka':['コロンボ','Colombo'], 'Nepal':['カトマンズ','Kathmandu'],
+ 'Afghanistan':['カブール','Kabul'], 'Iran':['テヘラン','イスファハン','Tehran','Isfahan'],
+ 'Iraq':['バグダッド','モスル','Baghdad','Mosul'], 'Israel':['エルサレム','テルアビブ','ハイファ','Jerusalem','Tel Aviv','Haifa'],
+ 'Palestine':['ガザ','ラマラ','Gaza','Ramallah'], 'Saudi Arabia':['リヤド','ジッダ','メッカ','メディナ','Riyadh','Jeddah','Mecca'],
+ 'United Arab Emirates':['ドバイ','アブダビ','Dubai','Abu Dhabi'], 'Qatar':['ドーハ','Doha'], 'Jordan':['アンマン','Amman'],
+ 'Lebanon':['ベイルート','Beirut'], 'Syria':['ダマスカス','アレッポ','Damascus','Aleppo'], 'Yemen':['サヌア','Sanaa'],
+ 'Egypt':['カイロ','アレクサンドリア','Cairo','Alexandria'], 'Libya':['トリポリ','Tripoli'], 'Morocco':['ラバト','カサブランカ','Rabat','Casablanca'],
+ 'Ethiopia':['アディスアベバ','Addis Ababa'], 'Sudan':['ハルツーム','Khartoum'], 'South Africa':['プレトリア','ヨハネスブルク','ケープタウン','Pretoria','Johannesburg','Cape Town'],
+ 'Nigeria':['アブジャ','ラゴス','Abuja','Lagos'], 'Kenya':['ナイロビ','Nairobi'], 'Ghana':['アクラ','Accra'], 'Senegal':['ダカール','Dakar'],
+ 'Australia':['キャンベラ','シドニー','メルボルン','ブリスベン','パース','アデレード','Canberra','Sydney','Melbourne','Brisbane','Perth','Adelaide'],
+ 'New Zealand':['ウェリントン','オークランド','クライストチャーチ','Wellington','Auckland','Christchurch'],
+ 'Canada':['オタワ','トロント','バンクーバー','モントリオール','カルガリー','Ottawa','Toronto','Vancouver','Montreal','Calgary'],
+ 'Mexico':['メキシコシティ','グアダラハラ','モンテレイ','Mexico City','Guadalajara','Monterrey'],
+ 'Brazil':['ブラジリア','サンパウロ','リオデジャネイロ','Brasilia','Sao Paulo','Rio de Janeiro'],
+ 'Argentina':['ブエノスアイレス','Buenos Aires'], 'Chile':['サンティアゴ','Santiago'], 'Colombia':['ボゴタ','メデジン','Bogota','Medellin'],
+ 'Venezuela':['カラカス','Caracas'], 'Cuba':['ハバナ','Havana'],
+ 'Indonesia':['ジャカルタ','スラバヤ','バリ','Jakarta','Surabaya','Bali'], 'Malaysia':['クアラルンプール','ジョホールバル','Kuala Lumpur','Johor Bahru'],
+ 'Singapore':['シンガポール','Singapore'], 'Thailand':['バンコク','チェンマイ','プーケット','Bangkok','Chiang Mai','Phuket'],
+ 'Vietnam':['ハノイ','ホーチミン','ダナン','Hanoi','Ho Chi Minh City','Da Nang'], 'Philippines':['マニラ','セブ','Manila','Cebu'],
+ 'Myanmar':['ネピドー','ヤンゴン','マンダレー','Naypyidaw','Yangon','Mandalay'], 'Cambodia':['プノンペン','Phnom Penh'],
+ 'Laos':['ビエンチャン','Vientiane'], 'Mongolia':['ウランバートル','Ulaanbaatar'],
+ 'Kazakhstan':['アスタナ','アルマトイ','Astana','Almaty'], 'Uzbekistan':['タシケント','Tashkent'],
+ 'Azerbaijan':['バクー','Baku'], 'Armenia':['エレバン','Yerevan'], 'Georgia':['トビリシ','Tbilisi']
+};
+const CITY_ALIAS_SET=new Set(Object.values(CITY_COUNTRY_ALIASES).flat().map(x=>normalize(x)));
+function findCountryMentions(title,aliasMap,excludeCities=false){
  const t=normalize(title), found=[];
  for(const [country,aliases] of Object.entries(aliasMap)){
   let first=-1;
   for(const alias of aliases){
    const a=normalize(alias);
+   if(excludeCities&&CITY_ALIAS_SET.has(a))continue;
    let index=-1;
    if(/[\u3040-\u30ff\u3400-\u9fff]/.test(a)) index=t.indexOf(a);
    else {
@@ -248,17 +394,19 @@ function findCountryMentions(title,aliasMap){
     const match=new RegExp('(^|[^a-z])'+escaped+'([^a-z]|$)','i').exec(t);
     if(match) index=match.index+(match[1]?match[1].length:0);
    }
-   if(index>=0&&(first<0||index<first)) first=index;
+   if(index>=0&&(first<0||index<first))first=index;
   }
   if(first>=0)found.push({country,index:first});
  }
  return found.sort((a,b)=>a.index-b.index);
 }
 function identifyCountry(title){
- const english=findCountryMentions(title,COUNTRY_ALIASES);
- const japanese=findCountryMentions(title,JAPANESE_COUNTRY_ALIASES);
- const explicit=[...english,...japanese].sort((a,b)=>a.index-b.index);
+ // 明確な國名優先，不因標題較早出現城市而被城市線索搶走。
+ const explicit=[...findCountryMentions(title,COUNTRY_ALIASES,true),...findCountryMentions(title,JAPANESE_COUNTRY_ALIASES,true)].sort((a,b)=>a.index-b.index);
  if(explicit.length)return explicit[0].country;
+ // 無國名時才以首都／重要城市判斷；同一城市如有歧義，僅保留在較明確的對照表。
+ const cities=findCountryMentions(title,CITY_COUNTRY_ALIASES);
+ if(cities.length)return cities[0].country;
  const person=findCountryMentions(title,PERSON_COUNTRY_HINTS);
  return person.length?person[0].country:null;
 }
