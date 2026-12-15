@@ -330,7 +330,7 @@ function resetTickerFromLatest(){
  tickerSequence++;
  if(tickerTimer)clearTimeout(tickerTimer);
  tickerTimer=null;tickerIndex=0;
- tickerArticles=sortArticlesNewestFirst(articles);
+ tickerArticles=sortArticlesNewestFirst(articles.filter(a=>a.country)).slice(0,10);
  if(!tickerWindow||tickerWindow.closed)return;
  if(!tickerArticles.length){setTickerMessage('目前沒有可顯示的新聞標題');return;}
  showTickerArticle(0,tickerSequence);
