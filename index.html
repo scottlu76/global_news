@@ -17,6 +17,7 @@ button,select{background:#1a2a40;color:#e8f0fb;border:1px solid #344963;border-r
 .stats{display:flex;gap:20px;margin-top:10px}.stat strong{display:block;font-size:21px}.stat span{font-size:11px;color:var(--muted)}.legend{position:absolute;z-index:500;bottom:20px;left:15px;background:#0e192add;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:11px}.swatches{display:flex;gap:5px;margin-top:6px}.swatches i{width:27px;height:9px;border-radius:2px;display:block}
 .leaflet-control-zoom.leaflet-bar{display:flex;flex-direction:row;overflow:hidden;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 1px 5px #0008}.leaflet-control-zoom a,.leaflet-control-zoom a:link,.leaflet-control-zoom a:visited,.leaflet-control-zoom a:hover,.leaflet-control-zoom a:focus,.leaflet-control-zoom a:active{width:34px;height:34px;line-height:32px;background:rgba(226,232,240,.76)!important;color:#334155!important;border:0!important;opacity:1;text-decoration:none}.leaflet-control-zoom-in{border-right:1px solid rgba(71,85,105,.65)!important}
 .leaflet-top.leaflet-left{display:flex;align-items:flex-start;gap:6px}.leaflet-top.leaflet-left .leaflet-control{margin:10px 0 0 10px}.leaflet-top.leaflet-left .leaflet-control+.leaflet-control{margin-left:0}.leaflet-control-globe{width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(226,232,240,.76)!important;color:#334155!important;border:1px solid #94a3b8!important;border-radius:8px;box-shadow:0 1px 5px #0008;font-size:20px;line-height:1;cursor:pointer}.leaflet-control-globe:hover{background:rgba(226,232,240,.96)!important;border-color:#64748b!important}.leaflet-control-globe .globe-icon{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.leaflet-control-ticker{width:auto;min-width:76px;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
 .leaflet-tooltip .country-tooltip-count{font-size:11px;margin-top:2px;color:#475569}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#14243a;color:#e8f0fb}.leaflet-popup-content{margin:12px}.leaflet-container a{color:#7dd3fc}.leaflet-interactive:focus{outline:none}
 :fullscreen .layout{height:calc(100vh - 126px)}:fullscreen header{height:66px}
 @media(max-width:850px){.layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(320px,55vh) minmax(300px,auto);height:auto;min-height:calc(100vh - 126px)}.sidebar{border-left:0;border-top:1px solid var(--line);min-height:300px}#status{width:100%;margin-left:0}}
@@ -69,8 +70,25 @@ const GlobalNewsControl=L.Control.extend({
  }
 });
 new GlobalNewsControl().addTo(map);
+// 跑馬燈按鈕緊鄰「全球新聞」按鈕，開啟唯一一個獨立小視窗。
+const NewsTickerControl=L.Control.extend({
+ options:{position:'topleft'},
+ onAdd:function(){
+  const button=L.DomUtil.create('button','leaflet-control-globe leaflet-control-ticker');
+  button.type='button';
+  button.textContent='跑馬燈';
+  button.title='開啟全球新聞標題跑馬燈';
+  button.setAttribute('aria-label','開啟全球新聞標題跑馬燈');
+  L.DomEvent.disableClickPropagation(button);
+  L.DomEvent.disableScrollPropagation(button);
+  L.DomEvent.on(button,'click',openTickerWindow);
+  return button;
+ }
+});
+new NewsTickerControl().addTo(map);
 // 使用頁面背景作為海洋底色；以 GeoJSON 國界呈現國家輪廓，不載入底圖磚。
 let geoLayer=null,articles=[],byCountry={},selectedCountry=null,showAllCountry=false,loadSequence=0;
+let tickerWindow=null,tickerArticles=[],tickerIndex=0,tickerTimer=null,tickerSequence=0;
 // Track refresh attempts and queue a catch-up if a due refresh is blocked
 // by an already-running request while the page is restored from background.
 let refreshInProgress=false,lastRefreshAttemptAt=0,refreshPending=false,reloadAfterCurrent=false;
@@ -205,6 +223,118 @@ function showGlobalLatest(){
  updateMap();
  map.setView([20,5],2,{animate:true});
 }
+function openTickerWindow(){
+ if(tickerWindow&&!tickerWindow.closed){
+  tickerWindow.focus();
+  return;
+ }
+ const width=780,height=132;
+ const screenLeft=Number.isFinite(window.screen.availLeft)?window.screen.availLeft:0;
+ const screenTop=Number.isFinite(window.screen.availTop)?window.screen.availTop:0;
+ const left=screenLeft+window.screen.availWidth-width-24;
+ const top=screenTop+24;
+ const features=`popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no,toolbar=no,menubar=no,location=no,status=no`;
+ const popup=window.open('','GlobalNewsTicker',features);
+ if(!popup){
+  $('status').textContent='瀏覽器封鎖了跑馬燈視窗，請允許此網站開啟彈出式視窗後再試。';
+  return;
+ }
+ tickerWindow=popup;
+ const popupHtml=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Global News</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1220;color:#e7f3ff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
+.window{height:100%;border:1px solid #26364d;background:#0b1220;display:flex;flex-direction:column}
+.caption{height:30px;flex:0 0 30px;padding:5px 12px;background:#0b1220;border-bottom:1px solid #26364d;color:#91a4bd;font-size:12px;font-weight:700;letter-spacing:.06em;cursor:move;user-select:none;-webkit-user-select:none}
+.viewport{height:100%;min-height:0;display:flex;align-items:center;overflow:hidden;padding:0 14px}
+.headline{display:inline-block;white-space:nowrap;color:#e7f3ff;text-decoration:none;font-size:20px;font-weight:600;line-height:1.4;will-change:transform;animation:tickerScroll 30s linear forwards}
+.headline:hover{color:#38bdf8}
+@keyframes tickerScroll{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
+</style></head><body><div class="window"><div class="caption">Global News</div><div class="viewport"><a id="tickerHeadline" class="headline" href="#" target="_blank" rel="noopener noreferrer">正在載入新聞標題…</a></div></div></body></html>`;
+ popup.document.open();popup.document.write(popupHtml);popup.document.close();
+ // Allow the compact ticker window to be repositioned by dragging its title strip.
+ const popupCaption=popup.document.querySelector('.caption');
+ let dragState=null;
+ popupCaption.addEventListener('pointerdown',event=>{
+  if(event.button!==0)return;
+  dragState={pointerId:event.pointerId,startX:event.screenX,startY:event.screenY,startLeft:popup.screenX,startTop:popup.screenY};
+  popupCaption.setPointerCapture(event.pointerId);
+  popupCaption.style.cursor='grabbing';
+  event.preventDefault();
+ });
+ popupCaption.addEventListener('pointermove',event=>{
+  if(!dragState||event.pointerId!==dragState.pointerId)return;
+  const nextLeft=dragState.startLeft+(event.screenX-dragState.startX);
+  const nextTop=dragState.startTop+(event.screenY-dragState.startY);
+  try{popup.moveTo(nextLeft,nextTop);}catch(e){}
+ });
+ const stopDragging=event=>{
+  if(!dragState||event.pointerId!==dragState.pointerId)return;
+  try{popupCaption.releasePointerCapture(event.pointerId);}catch(e){}
+  dragState=null;
+  popupCaption.style.cursor='move';
+ };
+ popupCaption.addEventListener('pointerup',stopDragging);
+ popupCaption.addEventListener('pointercancel',stopDragging);
+ const popupHeadline=popup.document.getElementById('tickerHeadline');
+ popupHeadline.addEventListener('click',event=>{
+  if(popup.opener&&!popup.opener.closed&&popupHeadline.href){
+   event.preventDefault();
+   popup.opener.open(popupHeadline.href,'_blank');
+  }
+ });
+ popup.addEventListener('pagehide',()=>{
+  if(tickerWindow===popup){tickerWindow=null;if(tickerTimer)clearTimeout(tickerTimer);tickerTimer=null;}
+ });
+ popup.focus();
+ resetTickerFromLatest();
+}
+function setTickerMessage(message){
+ if(!tickerWindow||tickerWindow.closed)return;
+ const link=tickerWindow.document.getElementById('tickerHeadline');
+ if(!link)return;
+ link.removeAttribute('href');link.removeAttribute('target');link.textContent=message;
+ link.style.animation='none';
+}
+async function showTickerArticle(index,sequence){
+ if(!tickerWindow||tickerWindow.closed||!tickerArticles.length)return;
+ const article=tickerArticles[index];
+ if(!article)return;
+ let title=article.zhTitle||'';
+ if(!title){
+  title=await translateTitle(article.title);
+  if(sequence!==tickerSequence||!tickerWindow||tickerWindow.closed)return;
+  article.zhTitle=title||'';
+  article.translationFailed=!title;
+ }
+ if(sequence!==tickerSequence||!tickerWindow||tickerWindow.closed)return;
+ const link=tickerWindow.document.getElementById('tickerHeadline');
+ if(!link)return;
+ link.textContent=title||'新聞標題翻譯暫時無法使用';
+ if(title){
+  link.href=article.url;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+ }else{
+  link.removeAttribute('href');link.removeAttribute('target');
+ }
+ link.style.animation='none';
+ void link.offsetWidth;
+ link.style.animation='tickerScroll 30s linear forwards';
+ if(tickerTimer)clearTimeout(tickerTimer);
+ tickerTimer=setTimeout(()=>{
+  if(sequence!==tickerSequence||!tickerWindow||tickerWindow.closed)return;
+  tickerIndex=(tickerIndex+1)%tickerArticles.length;
+  showTickerArticle(tickerIndex,sequence);
+ },30000);
+}
+function resetTickerFromLatest(){
+ tickerSequence++;
+ if(tickerTimer)clearTimeout(tickerTimer);
+ tickerTimer=null;tickerIndex=0;
+ tickerArticles=sortArticlesNewestFirst(articles);
+ if(!tickerWindow||tickerWindow.closed)return;
+ if(!tickerArticles.length){setTickerMessage('目前沒有可顯示的新聞標題');return;}
+ showTickerArticle(0,tickerSequence);
+}
 function renderCountry(){
  const sourceList=selectedCountry?(byCountry[selectedCountry]||[]):articles.filter(a=>a.country);
  const list=sortArticlesNewestFirst(sourceList);
@@ -321,6 +451,8 @@ async function loadNews(options={}){
    $('newsList').innerHTML='<div class="empty">目前尚無可用新聞快取。系統正在逐家初始化 RSS 來源，請稍後重新整理。</div>';
   }
 
+  // 每次主頁成功取得新聞資料，都讓已開啟的跑馬燈回到最新一則重新播放。
+  resetTickerFromLatest();
   const warningCount=Object.values(data.sourceStatus||{}).filter(s=>s&&s.state!=='ok').length;
   const stamp=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
   $('status').textContent=`取得 ${nextArticles.length} 則新聞`+
@@ -429,5 +561,10 @@ $('fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscree
 document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').textContent=document.fullscreenElement?'⤢ 離開全螢幕':'⛶ 全螢幕';setTimeout(()=>map.invalidateSize(),150)});
 window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),250));
 window.addEventListener('orientationchange',()=>setTimeout(()=>map.invalidateSize(),500));
+// 主頁關閉或重新載入時，一併關閉跑馬燈小視窗。
+window.addEventListener('beforeunload',()=>{
+ if(tickerTimer)clearTimeout(tickerTimer);
+ if(tickerWindow&&!tickerWindow.closed)tickerWindow.close();
+});
 initMap();
 </script></body></html>
