@@ -219,7 +219,49 @@ async function translateArticles(items){
  await Promise.all(workers);
 }
 let currentVisibleArticles=[];
-function identifyCountry(title){const t=normalize(title);let hits=[];for(const [country,aliases] of Object.entries(COUNTRY_ALIASES)){for(const alias of aliases){const a=normalize(alias);const re=new RegExp('(^|[^a-z])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z]|$)','i');if(re.test(t)){hits.push(country);break}}}return hits.length===1?hits[0]:null}
+// 日文國名／地名補充：先辨識標題中明確出現的國家，再考慮人物線索。
+const JAPANESE_COUNTRY_ALIASES={
+ 'United States':['アメリカ','米国','米大統領','米政府'],
+ 'Turkey':['トルコ','土耳其'],
+ 'China':['中国','中華人民共和国'],
+ 'Russia':['ロシア'],
+ 'Japan':['日本','東京','大阪'],
+ 'South Korea':['韓国','大韓民国'],
+ 'North Korea':['北朝鮮','朝鮮民主主義人民共和国'],
+ 'Ukraine':['ウクライナ'],
+ 'Israel':['イスラエル'],
+ 'Iran':['イラン'],
+ 'Taiwan':['台湾']
+};
+// 人物線索只在標題沒有明確國家／地名時使用，避免「川普與土耳其」被錯分為美國。
+const PERSON_COUNTRY_HINTS={'United States':['トランプ','ドナルド・トランプ']};
+function findCountryMentions(title,aliasMap){
+ const t=normalize(title), found=[];
+ for(const [country,aliases] of Object.entries(aliasMap)){
+  let first=-1;
+  for(const alias of aliases){
+   const a=normalize(alias);
+   let index=-1;
+   if(/[\u3040-\u30ff\u3400-\u9fff]/.test(a)) index=t.indexOf(a);
+   else {
+    const escaped=a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const match=new RegExp('(^|[^a-z])'+escaped+'([^a-z]|$)','i').exec(t);
+    if(match) index=match.index+(match[1]?match[1].length:0);
+   }
+   if(index>=0&&(first<0||index<first)) first=index;
+  }
+  if(first>=0)found.push({country,index:first});
+ }
+ return found.sort((a,b)=>a.index-b.index);
+}
+function identifyCountry(title){
+ const english=findCountryMentions(title,COUNTRY_ALIASES);
+ const japanese=findCountryMentions(title,JAPANESE_COUNTRY_ALIASES);
+ const explicit=[...english,...japanese].sort((a,b)=>a.index-b.index);
+ if(explicit.length)return explicit[0].country;
+ const person=findCountryMentions(title,PERSON_COUNTRY_HINTS);
+ return person.length?person[0].country:null;
+}
 const SOURCE_COUNTRY_FALLBACK={'japannews.yomiuri.co.jp':'Japan'};
 function identifyArticleCountry(title,domain){return identifyCountry(title)||SOURCE_COUNTRY_FALLBACK[String(domain||'').toLowerCase()]||null;}
 const FEATURE_COUNTRY_ALIASES={
