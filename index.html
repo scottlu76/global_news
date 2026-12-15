@@ -319,13 +319,8 @@ function openTickerWindow(){
  };
  popupCaption.addEventListener('pointerup',stopDragging);
  popupCaption.addEventListener('pointercancel',stopDragging);
- const popupHeadline=popup.document.getElementById('tickerHeadline');
- popupHeadline.addEventListener('click',event=>{
-  if(popup.opener&&!popup.opener.closed&&popupHeadline.href){
-   event.preventDefault();
-   popup.opener.open(popupHeadline.href,'_blank');
-  }
- });
+ // Use the browser's native target=_blank behavior so the article opens
+ // in a new tab in the browser, without routing through window.opener.
  popup.addEventListener('pagehide',()=>{
   if(tickerWindow===popup){tickerWindow=null;if(tickerTimer)clearTimeout(tickerTimer);tickerTimer=null;}
  });
