@@ -375,25 +375,25 @@ function resetTickerFromLatest(){
  tickerSequence++;
  if(tickerTimer)clearTimeout(tickerTimer);
  tickerTimer=null;tickerIndex=0;
- tickerArticles=sortArticlesNewestFirst(articles.filter(a=>a.country)).slice(0,10);
+ tickerArticles=sortArticlesNewestFirst(articles).slice(0,30);
  if(!tickerWindow||tickerWindow.closed)return;
  if(!tickerArticles.length){setTickerMessage('目前沒有可顯示的新聞標題');return;}
  showTickerArticle(0,tickerSequence);
 }
 function renderCountry(){
- const sourceList=selectedCountry?(byCountry[selectedCountry]||[]):articles.filter(a=>a.country);
+ const sourceList=selectedCountry?(byCountry[selectedCountry]||[]):articles;
  const list=sortArticlesNewestFirst(sourceList);
  $('countryTitle').textContent=selectedCountry?formatCountryName(selectedCountry):'全球新聞';
  const countLine=$('countryNewsCount');
  if(selectedCountry&&list.length>0){countLine.textContent=`${list.length} 則新聞`;countLine.hidden=false;}else{countLine.textContent='';countLine.hidden=true;}
- $('countryHint').textContent=selectedCountry?'預設顯示 10 則':'點選地圖國家查看新聞；每國預設顯示 10 則';
+ $('countryHint').textContent=selectedCountry?'預設顯示 10 則':'全球模式依時間顯示全部新聞；點選地圖國家查看該國新聞';
  const visible=showAllCountry?list:list.slice(0,10);
  renderList(visible,list.length>10&&!showAllCountry);
  translateArticles(visible);
 }
 function renderList(list,hasMore=false){
  currentVisibleArticles=list;const root=$('newsList');root.replaceChildren();
- if(!list.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='目前沒有可顯示的新聞，或標題無法可靠判定事件國家。';root.append(empty);return;}
+ if(!list.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='目前沒有可顯示的新聞。';root.append(empty);return;}
  for(const a of list){
   const el=document.createElement('article');el.className='news-item';
   const link=document.createElement('a');link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';link.dataset.articleUrl=a.url;link.textContent=a.zhTitle||a.title||'（無標題）';
@@ -403,7 +403,7 @@ function renderList(list,hasMore=false){
  }
  if(hasMore){
   const more=document.createElement('button');more.type='button';more.className='show-all';
-  more.textContent=`顯示全部 ${selectedCountry?(byCountry[selectedCountry]||[]).length:articles.filter(a=>a.country).length} 則新聞`;
+  more.textContent=`顯示全部 ${selectedCountry?(byCountry[selectedCountry]||[]).length:articles.length} 則新聞`;
   more.onclick=()=>{showAllCountry=true;renderCountry();};
   root.append(more);
  }
