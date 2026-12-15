@@ -220,6 +220,8 @@ async function translateArticles(items){
 }
 let currentVisibleArticles=[];
 function identifyCountry(title){const t=normalize(title);let hits=[];for(const [country,aliases] of Object.entries(COUNTRY_ALIASES)){for(const alias of aliases){const a=normalize(alias);const re=new RegExp('(^|[^a-z])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z]|$)','i');if(re.test(t)){hits.push(country);break}}}return hits.length===1?hits[0]:null}
+const SOURCE_COUNTRY_FALLBACK={'japannews.yomiuri.co.jp':'Japan'};
+function identifyArticleCountry(title,domain){return identifyCountry(title)||SOURCE_COUNTRY_FALLBACK[String(domain||'').toLowerCase()]||null;}
 const FEATURE_COUNTRY_ALIASES={
  'United States of America':'United States','United States':'United States',
  'Russian Federation':'Russia','Türkiye':'Turkey','Republic of Korea':'South Korea',
@@ -456,7 +458,7 @@ async function loadNews(options={}){
    .filter(a=>{const d=String(a.domain||'').toLowerCase();counts[d]=(counts[d]||0)+1;return counts[d]<=perSourceLimit;})
    .map(a=>{
     const previous=oldByUrl.get(a.url);
-    return {...a,zhTitle:previous&&previous.title===a.title&&previous.zhTitle?previous.zhTitle:'',source:SOURCES[String(a.domain||'').toLowerCase()]||a.domain,country:identifyCountry(a.title)};
+    return {...a,zhTitle:previous&&previous.title===a.title&&previous.zhTitle?previous.zhTitle:'',source:SOURCES[String(a.domain||'').toLowerCase()]||a.domain,country:identifyArticleCountry(a.title,a.domain)};
    });
 
   // Keep the previous display if the API temporarily returns no articles.
