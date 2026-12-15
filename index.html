@@ -228,7 +228,7 @@ function openTickerWindow(){
   tickerWindow.focus();
   return;
  }
- const width=780,height=132;
+ const width=780,height=54;
  const screenLeft=Number.isFinite(window.screen.availLeft)?window.screen.availLeft:0;
  const screenTop=Number.isFinite(window.screen.availTop)?window.screen.availTop:0;
  const left=screenLeft+window.screen.availWidth-width-24;
@@ -243,7 +243,7 @@ function openTickerWindow(){
  const popupHtml=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1220;color:#e7f3ff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
 .window{height:100%;border:1px solid #26364d;background:#0b1220;display:flex;flex-direction:column}
-.drag-strip{height:10px;flex:0 0 10px;background:#0b1220;cursor:move;user-select:none;-webkit-user-select:none}
+.drag-strip{height:6px;flex:0 0 6px;background:#0b1220;cursor:move;user-select:none;-webkit-user-select:none}
 .viewport{height:100%;min-height:0;display:flex;align-items:center;overflow:hidden;padding:0 14px}
 .headline{display:inline-block;white-space:nowrap;color:#e7f3ff;text-decoration:none;font-size:20px;font-weight:600;line-height:1.4;will-change:transform;animation:tickerScroll 30s linear forwards}
 .headline:hover{color:#38bdf8}
