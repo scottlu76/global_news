@@ -483,7 +483,8 @@ function openTickerWindow(){
 .drag-strip{height:4px;flex:0 0 4px;background:#0b1220;cursor:move;user-select:none;-webkit-user-select:none}
 .viewport{height:100%;min-height:0;display:flex;align-items:center;overflow:hidden;padding:0 14px}
 .headline{display:inline-block;white-space:nowrap;color:#e7f3ff;text-decoration:none;font-size:20px;font-weight:600;line-height:1.4;will-change:transform;animation:tickerScroll 30s linear forwards}
-.headline:hover{color:#38bdf8}
+.headline-source{display:inline-block;margin-left:.65em;font-size:66.666%;font-weight:400;line-height:1.4;color:#91a4bd;vertical-align:baseline}
+.headline:hover{color:#38bdf8}.headline:hover .headline-source{color:#91a4bd}
 @keyframes tickerScroll{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
 </style></head><body><div class="window"><div class="drag-strip" aria-label="拖曳此處移動視窗"></div><div class="viewport"><a id="tickerHeadline" class="headline" href="#" target="_blank" rel="noopener noreferrer">正在載入新聞標題…</a></div></div></body></html>`;
  popup.document.open();popup.document.write(popupHtml);popup.document.close();
@@ -540,7 +541,14 @@ async function showTickerArticle(index,sequence){
  if(sequence!==tickerSequence||!tickerWindow||tickerWindow.closed)return;
  const link=tickerWindow.document.getElementById('tickerHeadline');
  if(!link)return;
- link.textContent=title||'新聞標題翻譯暫時無法使用';
+ link.replaceChildren();
+ link.appendChild(tickerWindow.document.createTextNode(title||'新聞標題翻譯暫時無法使用'));
+ if(article.source){
+  const sourceLabel=tickerWindow.document.createElement('span');
+  sourceLabel.className='headline-source';
+  sourceLabel.textContent=article.source;
+  link.appendChild(sourceLabel);
+ }
  if(title){
   link.href=article.url;
   link.target='_blank';
