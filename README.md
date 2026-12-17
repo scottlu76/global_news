@@ -1,1 +1,1 @@
-# global_news_map
+# Global_News_Map
